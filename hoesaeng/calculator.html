@@ -238,10 +238,26 @@ function estimate(debtMan, incomeMan, hh, extraMan, assets){
 }
 if (typeof module !== 'undefined') { module.exports = {estimate, liquidation, LIVING_COST_2026}; }
 
+function isKoreanMobile(raw){
+  return /^01[016789]\d{7,8}$/.test(String(raw == null ? '' : raw).replace(/\D/g, ''));
+}
+function leadBlock(name, phoneRaw, agreed){
+  if (!String(name || '').trim()) return '이름을 입력해 주세요.';
+  const digits = String(phoneRaw == null ? '' : phoneRaw).replace(/\D/g, '');
+  if (!digits) return '연락처를 입력해 주세요.';
+  if (!isKoreanMobile(phoneRaw)) return '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
+  if (!agreed) return '개인정보 수집·이용에 동의해 주세요.';
+  return '';
+}
+function leadPayloadReady(payload){
+  return !!(payload && payload.agreed === true && String(payload.name || '').trim() && isKoreanMobile(payload.phone));
+}
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id);
   const won = n => Math.round(n).toLocaleString('ko-KR') + '원';
   $('calcBtn').addEventListener('click', async () => {
+    const calcBtn = $('calcBtn');
+    if (calcBtn.getAttribute('data-sending') === '1' || calcBtn.getAttribute('data-sending') === 'done') return;
     const d = parseFloat(v('debt')), i = parseFloat(v('income'));
     if (!(d>0) || !(i>=0) || isNaN(i)) { $('err').style.display='block'; return; }
     $('err').style.display='none';
@@ -271,10 +287,11 @@ if (typeof document !== 'undefined') {
     $('rLiving').textContent = won(r.living);
     const name=$('name').value.trim(), phone=$('phone').value.trim();
     const e2=$('err2');
-    if(!name){e2.textContent='이름을 입력해 주세요.';e2.style.display='block';return;}
-    if(!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g,''))){e2.textContent='휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)';e2.style.display='block';return;}
-    if(!$('agree').checked){e2.textContent='개인정보 수집·이용 동의가 필요합니다.';e2.style.display='block';return;}
-    e2.style.display='none'; $('calcBtn').disabled=true;
+    const block = leadBlock(name, phone, $('agree').checked);
+    if (block) { e2.textContent = block; e2.style.display = 'block'; return; }
+    e2.style.display='none';
+    calcBtn.setAttribute('data-sending','1');
+    calcBtn.disabled=true;
     const data={name,phone,debt_man:v('debt'),income_man:v('income'),household:$('hh').value,
       extra_man:v('extra')||'0',result_monthly:$('rMonthly').textContent,result_pct:$('rPct').textContent,
       asset_realestate:v('a_re')||'0',asset_mortgage:v('a_mort')||'0',asset_deposit:v('a_dep')||'0',
@@ -284,21 +301,39 @@ if (typeof document !== 'undefined') {
     const body=JSON.stringify(data);
     const res=$('result'); res.style.display='block'; res.removeAttribute('hidden');
     const status=$('sendStatus');
-    function showStatus(msg){
+    function showStatus(msg, ok){
       status.textContent=msg;
-      $('calcBtn').disabled=false;
-      $('calcBtn').textContent='다시 전송 요청';
+      if (ok) {
+        calcBtn.setAttribute('data-sending','done');
+        calcBtn.disabled=true;
+      } else {
+        calcBtn.removeAttribute('data-sending');
+        calcBtn.disabled=false;
+      }
+      calcBtn.textContent='다시 전송 요청';
       setTimeout(function(){ try{ res.scrollIntoView({behavior:'smooth',block:'start'}); }catch(_){ res.scrollIntoView(); } }, 50);
     }
     const queuedMsg='전송을 요청했습니다. 접수 완료 여부는 아직 확인되지 않았습니다.';
     const failMsg='전송하지 못했습니다. 아래 숫자는 이 화면의 예상일 뿐, 접수는 되지 않았습니다.';
-    /* sendBeacon true 와 no-cors 응답은 큐 등록·브라우저 전달일 뿐 시트 저장 확인이 아닙니다.
-       Apps Script 소스가 저장소에 없어 서버 수신은 확인하지 않았습니다. */
-    if (!FORM_ENDPOINT) { showStatus(failMsg); return; }
-    let queued=false;
-    try { queued = !!(navigator.sendBeacon && navigator.sendBeacon(FORM_ENDPOINT, new Blob([body],{type:'text/plain;charset=utf-8'}))); } catch(_){ queued=false; }
-    if (queued) { showStatus(queuedMsg); return; }
-    fetch(FORM_ENDPOINT,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body}).then(function(){ showStatus(queuedMsg); }).catch(function(){ showStatus(failMsg); });
+    /* keepalive fetch 한 번만 보냅니다. sendBeacon은 쓰지 않습니다.
+       본문이 비면 시트가 빈 이름·빈 연락처·미동의 행을 남길 수 있습니다.
+       Apps Script 소스가 저장소에 없어, 서버도 같은 조건으로 거절해야 빈 행이 멈춥니다. */
+    if (!FORM_ENDPOINT || !leadPayloadReady(data)) { showStatus(failMsg, false); return; }
+    try {
+      fetch(FORM_ENDPOINT,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body}).then(function(){ showStatus(queuedMsg, true); }).catch(function(){ showStatus(failMsg, false); });
+    } catch(_){ showStatus(failMsg, false); }
+  });
+  ['debt','income','hh','extra','name','phone','agree','a_re','a_mort','a_dep','a_car','a_sav'].forEach(function(id){
+    const el = $(id);
+    if (!el) return;
+    const unlock = function(){
+      if ($('calcBtn').getAttribute('data-sending') === 'done') {
+        $('calcBtn').removeAttribute('data-sending');
+        $('calcBtn').disabled = false;
+      }
+    };
+    el.addEventListener('input', unlock);
+    el.addEventListener('change', unlock);
   });
 }
 </script>
