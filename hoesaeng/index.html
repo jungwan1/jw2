@@ -843,10 +843,11 @@ getSource();
 /* 바로 상담은 계산기 페이지와 같은 Apps Script 주소로 보냅니다.
    키 이름은 기존 접수와 같고, 묻지 않은 채무·재산·결과 칸은 빈 문자열입니다.
    변제금이나 감면 비율을 만들어 넣지 않습니다.
-   서버 소스가 저장소에 없어, 빈 값 접수가 시트에 남는지 확인하지 않았습니다.
+   서버 소스는 저장소에 없습니다. 이름·휴대폰 번호·동의가 없으면 이 페이지는 요청을 만들지 않습니다.
+   빈 본문이 시트에 미동의 행으로 남지 않게 하려면 Apps Script도 같은 조건으로 거절한 뒤 다시 배포해야 합니다.
    Apps Script 응답에는 Access-Control-Allow-Origin이 없어 브라우저가 저장 성공 본문을 읽을 수 없다.
    스크립트 수정 권한이 없으므로 확정 ack는 불가능하다.
-   sendBeacon이 true이거나 no-cors fetch가 거부되지 않을 때만 완료 문구를 연다.
+   전송은 keepalive fetch 한 번입니다. sendBeacon은 쓰지 않습니다.
    네트워크가 명시적으로 실패하면 완료 문구를 열지 않는다. */
 var FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbwgSmFGlhFv6b-IS35KkaPaaL9dM7evxYj1h8A-EajrN6tUiyaq1-Zmmjty6qY1PcAB/exec";
 var TALKTALK_URL = "";
@@ -872,6 +873,57 @@ function phoneString(raw){
   if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
   if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
   return String(raw == null ? '' : raw).trim();
+}
+function isKoreanMobile(raw){
+  return /^01[016789]\d{7,8}$/.test(String(raw == null ? '' : raw).replace(/\D/g, ''));
+}
+function leadBlock(name, phoneRaw, agreed){
+  if (!String(name || '').trim()) return {message:'이름을 입력해 주세요.', focus:'name'};
+  var digits = String(phoneRaw == null ? '' : phoneRaw).replace(/\D/g, '');
+  if (!digits) return {message:'연락처를 입력해 주세요.', focus:'phone'};
+  if (!isKoreanMobile(phoneRaw)) return {message:'연락처를 정확히 입력해 주세요. (예: 010-1234-5678)', focus:'phone'};
+  if (!agreed) return {message:'개인정보 수집·이용에 동의해 주세요.', focus:'agree'};
+  return null;
+}
+function showLeadBlock(block, err, nameEl, phoneEl, agreeEl){
+  err.textContent = block.message;
+  if (block.focus === 'name' && nameEl) nameEl.focus();
+  else if (block.focus === 'phone' && phoneEl) phoneEl.focus();
+  else if (agreeEl) agreeEl.focus();
+}
+function leadPayloadReady(payload){
+  return !!(payload && payload.agreed === true && String(payload.name || '').trim() && isKoreanMobile(payload.phone));
+}
+function postLead(btn, payload, done){
+  if (!leadPayloadReady(payload) || !FORM_ENDPOINT) {
+    if (btn) { btn.removeAttribute('data-sending'); btn.disabled = false; }
+    if (done) done(false);
+    return;
+  }
+  if (btn) {
+    btn.setAttribute('data-sending', '1');
+    btn.disabled = true;
+  }
+  var body = JSON.stringify(payload);
+  var settled = false;
+  function finish(ok){
+    if (settled) return;
+    settled = true;
+    if (btn) {
+      if (ok) btn.setAttribute('data-sending', 'done');
+      else { btn.removeAttribute('data-sending'); btn.disabled = false; }
+    }
+    if (done) done(!!ok);
+  }
+  try {
+    fetch(FORM_ENDPOINT, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:body}).then(function(){ finish(true); }).catch(function(){ finish(false); });
+  } catch (e) { finish(false); }
+}
+function unlockSentButton(btn){
+  if (btn && btn.getAttribute('data-sending') === 'done') {
+    btn.removeAttribute('data-sending');
+    btn.disabled = false;
+  }
 }
 document.querySelectorAll('.js-phone').forEach(function(el){
   el.addEventListener('click', function(){ trackNaver('phone'); });
@@ -914,9 +966,12 @@ function openConsult(){
   form.hidden = false;
   document.getElementById('consultIntro').hidden = false;
   document.getElementById('consultTitle').textContent = '바로 상담하기';
-  sending = false;
-  sendBtn.disabled = false;
-  sendBtn.textContent = '상담 요청 보내기';
+  if (sendBtn.getAttribute('data-sending') !== '1') {
+    sending = false;
+    sendBtn.removeAttribute('data-sending');
+    sendBtn.disabled = false;
+    sendBtn.textContent = '상담 요청 보내기';
+  }
   modal.hidden = false;
   document.body.style.overflow = 'hidden';
   document.getElementById('qName').focus();
@@ -965,27 +1020,22 @@ function quickPayload(name, phone){
 }
 form.addEventListener('submit', function(ev){
   ev.preventDefault();
-  if (sending) return;
-  var name = document.getElementById('qName').value.trim();
-  var phone = phoneString(document.getElementById('qPhone').value);
+  if (sending || sendBtn.getAttribute('data-sending') === '1' || sendBtn.getAttribute('data-sending') === 'done') return;
+  var nameEl = document.getElementById('qName');
+  var phoneEl = document.getElementById('qPhone');
+  var agreeEl = document.getElementById('qAgree');
+  var name = nameEl.value.trim();
   err.textContent = '';
-  if (!name){ err.textContent = '이름을 입력해 주세요.'; document.getElementById('qName').focus(); return; }
-  if (!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g,''))){ err.textContent = '휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)'; document.getElementById('qPhone').focus(); return; }
-  if (!document.getElementById('qAgree').checked){ err.textContent = '개인정보 수집·이용 동의가 필요합니다.'; document.getElementById('qAgree').focus(); return; }
+  var block = leadBlock(name, phoneEl.value, agreeEl.checked);
+  if (block) { showLeadBlock(block, err, nameEl, phoneEl, agreeEl); return; }
   trackNaver('submit');
   if (!FORM_ENDPOINT){ err.textContent = '전송하지 못했습니다. 잠시 후 다시 눌러 주세요.'; return; }
   sending = true;
-  sendBtn.disabled = true;
   sendBtn.textContent = '보내는 중';
-  var body = JSON.stringify(quickPayload(name, phone));
-  var queued = false;
-  try {
-    queued = !!(navigator.sendBeacon && navigator.sendBeacon(FORM_ENDPOINT, new Blob([body], {type:'text/plain;charset=utf-8'})));
-  } catch (e) { queued = false; }
-  var done = function(okSend){
+  var payload = quickPayload(name, phoneString(phoneEl.value));
+  postLead(sendBtn, payload, function(okSend){
     if (!okSend){
       sending = false;
-      sendBtn.disabled = false;
       sendBtn.textContent = '다시 전송 요청';
       err.textContent = '전송하지 못했습니다. 잠시 후 다시 눌러 주세요.';
       return;
@@ -995,47 +1045,39 @@ form.addEventListener('submit', function(ev){
     form.hidden = true;
     ok.hidden = false;
     ok.focus();
-  };
-  if (queued){ done(true); return; }
-  fetch(FORM_ENDPOINT, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:body}).then(function(){ done(true); }).catch(function(){ done(false); });
+  });
 });
 
 document.querySelectorAll('.quick-form').forEach(function(form){
+  var sendBtn = form.querySelector('button[type="submit"]');
+  function armAgain(){ unlockSentButton(sendBtn); }
+  form.addEventListener('input', armAgain);
+  form.addEventListener('change', armAgain);
   form.addEventListener('submit', function(ev){
     ev.preventDefault();
+    if (sendBtn.getAttribute('data-sending') === '1' || sendBtn.getAttribute('data-sending') === 'done') return;
     var nameEl = form.querySelector('input[name="name"]');
     var phoneEl = form.querySelector('input[name="phone"]');
     var agreeEl = form.querySelector('input[type="checkbox"]');
     var err = form.querySelector('.err');
     var ready = form.querySelector('.ready');
     var name = nameEl.value.trim();
-    var phone = phoneString(phoneEl.value);
     err.textContent = '';
     ready.textContent = '';
-    if (!name){ err.textContent = '이름을 입력해 주세요.'; nameEl.focus(); return; }
-    if (!/^01[016789]-?\d{3,4}-?\d{4}$/.test(String(phoneEl.value).replace(/\s/g,''))){ err.textContent = '휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)'; phoneEl.focus(); return; }
-    if (!agreeEl.checked){ err.textContent = '개인정보 수집·이용 동의가 필요합니다.'; agreeEl.focus(); return; }
+    var block = leadBlock(name, phoneEl.value, agreeEl && agreeEl.checked);
+    if (block) { showLeadBlock(block, err, nameEl, phoneEl, agreeEl); return; }
     trackNaver('submit');
     var place = form.getAttribute('data-place') || '빠른상담';
-    var payload = quickPayload(name, phone);
+    var payload = quickPayload(name, phoneString(phoneEl.value));
     payload.source = [place, getSource()].filter(Boolean).join(' / ');
-    var sendBtn = form.querySelector('button[type="submit"]');
     if (!FORM_ENDPOINT){ err.textContent = '전송하지 못했습니다. 잠시 후 다시 눌러 주세요.'; return; }
-    sendBtn.disabled = true;
+    var label = sendBtn.textContent;
     sendBtn.textContent = '보내는 중';
-    var body = JSON.stringify(payload);
-    var queued = false;
-    try {
-      queued = !!(navigator.sendBeacon && navigator.sendBeacon(FORM_ENDPOINT, new Blob([body], {type:'text/plain;charset=utf-8'})));
-    } catch (e) { queued = false; }
-    var finish = function(okSend){
-      sendBtn.disabled = false;
-      sendBtn.textContent = '상담 요청 보내기';
+    postLead(sendBtn, payload, function(okSend){
+      sendBtn.textContent = label;
       if (!okSend){ err.textContent = '전송하지 못했습니다. 잠시 후 다시 눌러 주세요.'; return; }
       ready.textContent = '요청을 전달했습니다. 확인 후 연락드립니다.';
-    };
-    if (queued){ finish(true); return; }
-    fetch(FORM_ENDPOINT, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:body}).then(function(){ finish(true); }).catch(function(){ finish(false); });
+    });
   });
 });
 
