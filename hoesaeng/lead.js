@@ -83,7 +83,7 @@
       liquidation_value: '',
       agreed: true,
       lang: pageLang(form),
-      source: taggedSource(form, place),
+      source: window.jyHsDuplicateSource ? window.jyHsDuplicateSource(taggedSource(form, place), phone) : taggedSource(form, place),
       ts: new Date().toISOString()
     };
   }
@@ -193,6 +193,7 @@
         err.textContent = COPY.errFail;
         return;
       }
+      if (window.jyHsRemember) window.jyHsRemember(phone);
       document.getElementById('consultTitle').textContent = COPY.sentTitle;
       document.getElementById('consultIntro').hidden = true;
       form.hidden = true;
@@ -228,6 +229,7 @@
         qbtn.disabled = false;
         qbtn.textContent = COPY.send;
         if (!okSend){ qerr.textContent = COPY.errFail; return; }
+        if (window.jyHsRemember) window.jyHsRemember(phone);
         ready.textContent = COPY.sentForm;
         trackTikTokLead(qform);
       });
