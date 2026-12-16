@@ -332,6 +332,33 @@ footer strong{color:var(--ink);font-size:15px}
   #faq.sit .sit-name h3{font-size:28px}
   #faq.sit .sit-chip{font-size:12px;padding:4px 8px}
 }
+.elig{width:100%;max-width:100%;margin:0 0 14px}
+.elig-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 14px 16px;word-break:keep-all}
+.elig-bar{display:flex;align-items:center;gap:8px;min-height:36px}
+.elig-title{margin:0;flex:1;font-size:16px;font-weight:800;letter-spacing:-.03em;color:var(--pine)}
+.elig-back{border:0;background:transparent;color:var(--pine);font:inherit;font-weight:700;font-size:14px;line-height:1;min-height:40px;padding:0 2px;cursor:pointer}
+.elig-back[hidden]{display:none}
+.elig-dots{display:flex;gap:6px;align-items:center}
+.elig-dots span{width:7px;height:7px;border-radius:50%;background:#e3dcd0;display:block}
+.elig-dots span.done{background:var(--gold)}
+.elig-dots span.on{background:var(--pine);width:9px;height:9px}
+.elig-live{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.elig-step{border:0;margin:8px 0 0;padding:0;min-inline-size:0}
+.elig-step[hidden]{display:none}
+.elig-step legend{display:block;width:100%;padding:0;font-size:18px;font-weight:800;letter-spacing:-.03em;line-height:1.35;scroll-margin-top:84px}
+.elig-step legend:focus{outline:none}
+.elig-step legend.elig-result{font-size:16px;font-weight:700;line-height:1.55;margin:0 0 6px}
+.elig-opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.hero .elig-opts .btn{width:100%;min-height:52px;padding:0 14px;font-size:16px}
+.elig-opts .btn[aria-pressed="true"]{background:#173f32;color:#fff;border-color:#173f32}
+.elig-card label{display:block;font-weight:700;font-size:15px;margin:10px 0 6px}
+.elig-card input[type="text"],.elig-card input[type="tel"]{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #c9c1b2;border-radius:10px;background:#fff;scroll-margin-bottom:96px}
+.elig-card .chk{scroll-margin-bottom:96px}
+.elig-card .chk label{margin:0;font-weight:500}
+.elig-card .btn.pine{width:100%;margin-top:12px;scroll-margin-bottom:96px}
+.elig-card details{margin-top:8px}
+.elig-card summary{cursor:pointer;font-weight:700;font-size:14px;min-height:44px;display:flex;align-items:center}
+.elig-card details p{margin:0 0 4px;color:#3e4744;font-size:13px;line-height:1.55;font-weight:500}
 </style>
 </head>
 <body>
@@ -363,6 +390,60 @@ footer strong{color:var(--ink);font-size:15px}
         <p class="kicker">법무법인 재유 · 개인회생 · 파산</p>
         <div class="hero-lead">
           <h1><span>매달 갚아도</span><span>줄지 않는 빚,</span><span>이제 정리할 방법을</span><span>확인하세요.</span></h1>
+          <section class="elig" id="elig30" aria-labelledby="eligTitle">
+            <form id="eligForm" class="elig-card" novalidate>
+              <div class="elig-bar">
+                <button type="button" class="elig-back" id="eligBack" hidden>이전</button>
+                <p class="elig-title" id="eligTitle">30초 자격조회</p>
+                <div class="elig-dots" id="eligDots" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span></div>
+              </div>
+              <p class="elig-live" id="eligLive" aria-live="polite">4단계 중 1단계. 빚 총액</p>
+              <fieldset class="elig-step">
+                <legend tabindex="-1">빚 총액</legend>
+                <div class="elig-opts">
+                  <button type="button" class="btn line" data-key="debt" data-value="3천만 원 미만" aria-pressed="false">3천만 원 미만</button>
+                  <button type="button" class="btn line" data-key="debt" data-value="3천만~1억" aria-pressed="false">3천만~1억</button>
+                  <button type="button" class="btn line" data-key="debt" data-value="1억~3억" aria-pressed="false">1억~3억</button>
+                  <button type="button" class="btn line" data-key="debt" data-value="3억 이상" aria-pressed="false">3억 이상</button>
+                </div>
+              </fieldset>
+              <fieldset class="elig-step" hidden>
+                <legend tabindex="-1">월 소득(세후)</legend>
+                <div class="elig-opts">
+                  <button type="button" class="btn line" data-key="income" data-value="없음·불규칙" aria-pressed="false">없음·불규칙</button>
+                  <button type="button" class="btn line" data-key="income" data-value="200만 원 미만" aria-pressed="false">200만 원 미만</button>
+                  <button type="button" class="btn line" data-key="income" data-value="200만~300만" aria-pressed="false">200만~300만</button>
+                  <button type="button" class="btn line" data-key="income" data-value="300만 원 이상" aria-pressed="false">300만 원 이상</button>
+                </div>
+              </fieldset>
+              <fieldset class="elig-step" hidden>
+                <legend tabindex="-1">부양가족 수(본인 제외)</legend>
+                <div class="elig-opts">
+                  <button type="button" class="btn line" data-key="household" data-value="0명" aria-pressed="false">0명</button>
+                  <button type="button" class="btn line" data-key="household" data-value="1명" aria-pressed="false">1명</button>
+                  <button type="button" class="btn line" data-key="household" data-value="2명" aria-pressed="false">2명</button>
+                  <button type="button" class="btn line" data-key="household" data-value="3명 이상" aria-pressed="false">3명 이상</button>
+                </div>
+              </fieldset>
+              <fieldset class="elig-step" hidden>
+                <legend class="elig-result" id="eligResult" tabindex="-1"></legend>
+                <label for="eligName">이름</label>
+                <input id="eligName" name="name" type="text" autocomplete="name" maxlength="40">
+                <label for="eligPhone">휴대폰</label>
+                <input id="eligPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" maxlength="20">
+                <div class="chk">
+                  <input id="eligAgree" type="checkbox">
+                  <label for="eligAgree">[필수] 개인정보 수집·이용에 동의합니다.</label>
+                </div>
+                <details>
+                  <summary>자세히 보기</summary>
+                  <p>수집 항목: 이름, 휴대폰 번호, 빚 총액 구간, 월 소득 구간, 부양가족 수, 유입경로, 접수시각. 이용 목적: 개인회생·파산 상담 연락. 보유 기간: 상담 종료 후 1년 (또는 동의 철회 시 즉시 파기). 동의를 거부할 수 있으나, 거부하면 상담 연락이 제한됩니다.</p>
+                </details>
+                <p class="err" id="eligErr" role="alert"></p>
+                <button type="submit" class="btn pine" id="eligSend">자격조회 결과 상담 신청</button>
+              </fieldset>
+            </form>
+          </section>
           <div class="hero-shot"><img src="hero-office.jpg" alt="유성우 변호사"></div>
         </div>
         <div class="cta-row">
@@ -1080,6 +1161,111 @@ document.querySelectorAll('.quick-form').forEach(function(form){
     });
   });
 });
+
+(function(){
+  var root = document.getElementById('eligForm');
+  if (!root) return;
+  var steps = Array.prototype.slice.call(root.querySelectorAll('.elig-step'));
+  var dots = Array.prototype.slice.call(root.querySelectorAll('.elig-dots span'));
+  var backBtn = document.getElementById('eligBack');
+  var live = document.getElementById('eligLive');
+  var resultEl = document.getElementById('eligResult');
+  var sendBtn = document.getElementById('eligSend');
+  var answers = {debt:'', income:'', household:''};
+  var index = 0;
+  var RESULT_OK = '회생 가능성이 있어 보입니다. 상담으로 정확히 확인하세요.';
+  var RESULT_INCOME = '소득 상황에 따라 가능 여부가 달라집니다. 상담으로 정확히 확인하세요.';
+
+  function show(i, moveFocus){
+    index = i;
+    steps.forEach(function(step, n){ step.hidden = n !== i; });
+    dots.forEach(function(dot, n){
+      dot.classList.toggle('on', n === i);
+      dot.classList.toggle('done', n < i);
+    });
+    backBtn.hidden = i === 0;
+    if (i === steps.length - 1) resultEl.textContent = answers.income === '없음·불규칙' ? RESULT_INCOME : RESULT_OK;
+    var legend = steps[i].querySelector('legend');
+    var spoken = legend ? legend.textContent : '';
+    if (live) live.textContent = '4단계 중 ' + (i + 1) + '단계. ' + spoken;
+    if (moveFocus && legend) legend.focus();
+  }
+
+  root.querySelectorAll('.elig-opts button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-key');
+      if (!answers.hasOwnProperty(key)) return;
+      answers[key] = btn.getAttribute('data-value') || btn.textContent.trim();
+      Array.prototype.forEach.call(btn.parentNode.querySelectorAll('button'), function(other){
+        other.setAttribute('aria-pressed', other === btn ? 'true' : 'false');
+      });
+      if (index < steps.length - 1) show(index + 1, true);
+    });
+  });
+
+  backBtn.addEventListener('click', function(){
+    if (index > 0) show(index - 1, true);
+  });
+
+  function armAgain(){ unlockSentButton(sendBtn); }
+  root.addEventListener('input', armAgain);
+  root.addEventListener('change', armAgain);
+  root.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('.elig-opts button, #eligBack') : null;
+    if (t) armAgain();
+  });
+  root.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if (!sendBtn || sendBtn.getAttribute('data-sending') === '1' || sendBtn.getAttribute('data-sending') === 'done') return;
+    var nameEl = document.getElementById('eligName');
+    var phoneEl = document.getElementById('eligPhone');
+    var agreeEl = document.getElementById('eligAgree');
+    var errEl = document.getElementById('eligErr');
+    var name = nameEl.value.trim();
+    var agreed = !!(agreeEl && agreeEl.checked);
+    errEl.textContent = '';
+    var block = leadBlock(name, phoneEl.value, agreed);
+    if (block) { showLeadBlock(block, errEl, nameEl, phoneEl, agreeEl); return; }
+    if (!answers.debt || !answers.income || !answers.household) {
+      errEl.textContent = '앞의 항목을 다시 선택해 주세요.';
+      return;
+    }
+    var payload = quickPayload(name, phoneString(phoneEl.value));
+    payload.debt_man = answers.debt;
+    payload.income_man = answers.income;
+    payload.household = answers.household;
+    payload.agreed = agreed === true;
+    payload.source = ['30초 자격조회', getSource()].filter(Boolean).join(' / ');
+    if (!FORM_ENDPOINT || !leadPayloadReady(payload)) {
+      errEl.textContent = '전송하지 못했습니다. 잠시 후 다시 눌러 주세요.';
+      return;
+    }
+    var label = sendBtn.textContent;
+    sendBtn.textContent = '보내는 중';
+    postLead(sendBtn, payload, function(okSend){
+      sendBtn.textContent = label;
+      if (!okSend) { errEl.textContent = '전송하지 못했습니다. 잠시 후 다시 눌러 주세요.'; return; }
+      trackNaver('submit');
+      if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', {form:'eligibility_30s'});
+      openEligDone();
+    });
+  });
+
+  function openEligDone(){
+    lastFocus = document.activeElement;
+    document.getElementById('consultTitle').textContent = '접수가 완료되었습니다.';
+    document.getElementById('consultIntro').hidden = true;
+    document.getElementById('consultForm').hidden = true;
+    document.getElementById('consultErr').textContent = '';
+    var done = document.getElementById('consultOk');
+    done.hidden = false;
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    done.focus();
+  }
+
+  show(0, false);
+})();
 
 (function(){
   var source = document.getElementById('storySource');
