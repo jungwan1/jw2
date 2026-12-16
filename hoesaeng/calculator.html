@@ -287,9 +287,17 @@ if (typeof document !== 'undefined') {
     $('rLiving').textContent = won(r.living);
     const name=$('name').value.trim(), phone=$('phone').value.trim();
     const e2=$('err2');
-    const block = leadBlock(name, phone, $('agree').checked);
-    if (block) { e2.textContent = block; e2.style.display = 'block'; return; }
+    const appliedNow = window.jyHsAppliedActive && window.jyHsAppliedActive();
+    if (!appliedNow) {
+      const block = leadBlock(name, phone, $('agree').checked);
+      if (block) { e2.textContent = block; e2.style.display = 'block'; return; }
+    }
     e2.style.display='none';
+    const resEarly=$('result'); resEarly.style.display='block'; resEarly.removeAttribute('hidden');
+    if (appliedNow) {
+      setTimeout(function(){ try{ resEarly.scrollIntoView({behavior:'smooth',block:'start'}); }catch(_){ resEarly.scrollIntoView(); } }, 50);
+      return;
+    }
     calcBtn.setAttribute('data-sending','1');
     calcBtn.disabled=true;
     const data={name,phone,debt_man:v('debt'),income_man:v('income'),household:$('hh').value,
@@ -297,7 +305,7 @@ if (typeof document !== 'undefined') {
       asset_realestate:v('a_re')||'0',asset_mortgage:v('a_mort')||'0',asset_deposit:v('a_dep')||'0',
       asset_car:v('a_car')||'0',asset_savings:v('a_sav')||'0',asset_retire:v('a_ret')||'0',asset_other:v('a_oth')||'0',
       liquidation_value:Math.round(window._liq||0),
-      agreed:true,source:getSource(),ts:new Date().toISOString()};
+      agreed:true,source:(window.jyHsDuplicateSource ? window.jyHsDuplicateSource(getSource(), phone) : getSource()),ts:new Date().toISOString()};
     const body=JSON.stringify(data);
     const res=$('result'); res.style.display='block'; res.removeAttribute('hidden');
     const status=$('sendStatus');
@@ -306,6 +314,7 @@ if (typeof document !== 'undefined') {
       if (ok) {
         calcBtn.setAttribute('data-sending','done');
         calcBtn.disabled=true;
+        if (window.jyHsRemember) window.jyHsRemember(phone);
       } else {
         calcBtn.removeAttribute('data-sending');
         calcBtn.disabled=false;
@@ -337,5 +346,6 @@ if (typeof document !== 'undefined') {
   });
 }
 </script>
+<script src="applied.js"></script>
 </body>
 </html>
