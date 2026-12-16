@@ -3,8 +3,7 @@
    (not the Korean page's), same keys.
    lang is sent as its own field and also prefixed onto source, so the
    existing source column still shows the language if unknown keys are dropped.
-   utm_source / utm_campaign stay inside source, unchanged.
-   getSource() matches the Korean page: sessionStorage hs_src, then referrer, then '직접 방문'. */
+   utm_source / utm_campaign stay inside source, unchanged. */
 (function(){
   var COPY = window.LEAD_COPY || {};
   var FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbya_WQJEgzqtYR3kv0ZFeefFNeSIBuK4-Un7j2NTug5Ji68AFhaqZP_WIY5Ft0tbZnTjw/exec";
@@ -25,36 +24,12 @@
     wcs_do(_nasa);
   }
 
-  function trackGa(eventName){
-    if (typeof window.gtag !== 'function') return;
-    window.gtag('event', eventName);
-  }
-
-  function trackLead(formName){
-    if (typeof window.gtag !== 'function') return;
-    window.gtag('event', 'generate_lead', {
-      form: formName,
-      lang: COPY.lang || '',
-      currency: 'KRW'
-    });
-  }
-
-  function leadFormName(form){
-    if (form && form.id === 'consultForm') return 'main';
-    var section = form && form.closest ? form.closest('section') : null;
-    var id = section && section.id ? section.id : '';
-    if (id === 'quick-top') return 'quick_top';
-    if (id === 'quick-mid') return 'quick_mid';
-    if (id === 'quick-bottom') return 'quick_bottom';
-    return 'main';
-  }
-
   function getSource(){
     try{
       var q = new URLSearchParams(location.search);
       var src = q.get('utm_source'), cmp = q.get('utm_campaign');
       if (src || cmp) sessionStorage.setItem('hs_src', [src || '-', cmp || '-'].join(' / '));
-      return sessionStorage.getItem('hs_src') || (document.referrer ? 'referrer: ' + document.referrer : '직접 방문');
+      return sessionStorage.getItem('hs_src') || (document.referrer ? 'referrer: ' + document.referrer : (COPY.directVisit || 'direct'));
     }catch(e){ return ''; }
   }
   getSource();
@@ -142,9 +117,6 @@
       trackTikTokClick();
     });
   });
-  document.querySelectorAll('a[href^="tel:"]').forEach(function(el){
-    el.addEventListener('click', function(){ trackGa('click_call'); });
-  });
   document.querySelectorAll('.js-talktalk').forEach(function(el){
     if (!TALKTALK_URL) { el.hidden = true; return; }
     el.hidden = false;
@@ -227,7 +199,6 @@
       ok.hidden = false;
       ok.focus();
       trackTikTokLead(form);
-      trackLead('main');
     });
   });
 
@@ -259,7 +230,6 @@
         if (!okSend){ qerr.textContent = COPY.errFail; return; }
         ready.textContent = COPY.sentForm;
         trackTikTokLead(qform);
-        trackLead(leadFormName(qform));
       });
     });
   });
