@@ -9,6 +9,15 @@
 <link rel="alternate" hreflang="zh-Hans" href="https://jungwan1.github.io/jw2/hoesaeng/zh/">
 <link rel="alternate" hreflang="en" href="https://jungwan1.github.io/jw2/hoesaeng/en/">
 <meta name="theme-color" content="#101816">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-J9PBCCEM91"></script>
+<script>
+  var GA4_ID = 'G-J9PBCCEM91';
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', GA4_ID);
+</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{
@@ -951,6 +960,26 @@ function trackNaver(action){
   _nasa.cnv = wcs.cnv(action === 'submit' ? '4' : '5', '0');
   wcs_do(_nasa);
 }
+function trackGa(eventName){
+  if (typeof window.gtag !== 'function') return;
+  window.gtag('event', eventName);
+}
+function trackLead(formName){
+  if (typeof window.gtag !== 'function') return;
+  window.gtag('event', 'generate_lead', {
+    form: formName,
+    lang: 'ko',
+    currency: 'KRW'
+  });
+}
+function quickLeadForm(form){
+  var section = form && form.closest ? form.closest('section') : null;
+  var id = section && section.id ? section.id : '';
+  if (id === 'quick-top') return 'quick_top';
+  if (id === 'quick-mid') return 'quick_mid';
+  if (id === 'quick-bottom') return 'quick_bottom';
+  return 'main';
+}
 if (NAVER_WCS_KEY) {
   var wcsScript = document.createElement('script');
   wcsScript.src = 'https://wcs.naver.net/wcslog.js';
@@ -1019,13 +1048,13 @@ function unlockSentButton(btn){
   }
 }
 document.querySelectorAll('.js-phone').forEach(function(el){
-  el.addEventListener('click', function(){ trackNaver('phone'); });
+  el.addEventListener('click', function(){ trackNaver('phone'); trackGa('click_call'); });
 });
 document.querySelectorAll('.js-talktalk').forEach(function(el){
   if (!TALKTALK_URL) { el.hidden = true; return; }
   el.hidden = false;
   el.href = TALKTALK_URL;
-  el.addEventListener('click', function(){ trackNaver('talktalk'); });
+  el.addEventListener('click', function(){ trackNaver('talktalk'); trackGa('click_talktalk'); });
 });
 if (TALKTALK_URL) {
   var dockSecond = document.getElementById('dockSecond');
@@ -1034,7 +1063,7 @@ if (TALKTALK_URL) {
     talk.className = 'btn pine js-talktalk';
     talk.href = TALKTALK_URL;
     talk.textContent = '네이버 톡톡';
-    talk.addEventListener('click', function(){ trackNaver('talktalk'); });
+    talk.addEventListener('click', function(){ trackNaver('talktalk'); trackGa('click_talktalk'); });
     dockSecond.replaceWith(talk);
   }
 }
@@ -1140,6 +1169,7 @@ form.addEventListener('submit', function(ev){
     form.hidden = true;
     ok.hidden = false;
     ok.focus();
+    trackLead('main');
   });
 });
 
@@ -1173,6 +1203,7 @@ document.querySelectorAll('.quick-form').forEach(function(form){
       sendBtn.textContent = label;
       if (!okSend){ err.textContent = '전송하지 못했습니다. 잠시 후 다시 눌러 주세요.'; return; }
       if (window.jyHsRemember) window.jyHsRemember(payload.phone);
+      trackLead(quickLeadForm(form));
       ready.textContent = '요청을 전달했습니다. 확인 후 연락드립니다.';
     });
   });
@@ -1264,7 +1295,7 @@ document.querySelectorAll('.quick-form').forEach(function(form){
       if (!okSend) { errEl.textContent = '전송하지 못했습니다. 잠시 후 다시 눌러 주세요.'; return; }
       if (window.jyHsRemember) window.jyHsRemember(payload.phone);
       trackNaver('submit');
-      if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', {form:'eligibility_30s'});
+      trackLead('eligibility_30s');
       openEligDone();
     });
   });
