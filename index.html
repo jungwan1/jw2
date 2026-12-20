@@ -16,7 +16,8 @@
 body{margin:0;min-height:100vh;color:var(--ink);font-family:"Noto Sans KR","Noto Sans",sans-serif;background:radial-gradient(ellipse at top,#ffffff 0%,var(--bg) 65%) fixed;word-break:keep-all;overflow-wrap:break-word}
 .ru-t,.foot{word-break:normal;overflow-wrap:break-word}
 .wrap{max-width:520px;margin:0 auto;padding:56px 20px 48px;text-align:center}
-.mono{width:64px;height:64px;margin:0 auto 18px;border:1px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"Noto Sans",sans-serif;font-size:30px;font-weight:600;color:var(--gold2);background:#fff;box-shadow:0 0 0 4px var(--bg),0 0 0 5px #b08d4f66,0 6px 16px #b08d4f22}
+.mono{width:64px;height:64px;margin:0 auto 18px;border:1px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"Noto Sans",sans-serif;font-size:30px;font-weight:600;color:var(--gold2);background:#fff;text-decoration:none;cursor:pointer;box-shadow:0 0 0 4px var(--bg),0 0 0 5px #b08d4f66,0 6px 16px #b08d4f22;transition:transform .15s,box-shadow .15s}
+.mono:active{transform:scale(.95)}
 .orn{display:flex;align-items:center;gap:12px;margin:8px auto 28px;width:70%;color:var(--gold)}
 .orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
 .orn::after{background:linear-gradient(90deg,var(--gold),transparent)}
@@ -83,7 +84,7 @@ a.song:active{background:#efe4c8}
 })();
 </script>
 <div class="wrap">
-  <div class="mono">Г</div>
+  <a class="mono" href="https://jungwan1.github.io/russian-speech-practice/jw1.html" aria-label="글렙의 과제" title="글렙의 과제">Г</a>
   <div class="orn">✦</div>
 
   <div class="wt-block" id="carousel">
